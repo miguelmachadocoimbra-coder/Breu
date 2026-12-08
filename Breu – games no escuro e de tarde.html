@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Breu – games no escuro e de tarde</title>
+<meta name="claude:search" content="Site em português sobre games com dois modos. A tela inicial é toda preta e recomenda jogos sombrios para a noite, com uma lanterna que ilumina o título. Um botão troca para uma tela branca com jogos leves para a tarde. Cada modo tem uma lista de jogos e um botão que sorteia um jogo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--text:#f2f2f2;--dim:#8a8a8a;--line:#262626;--glow:#fff;--base:#2b2b2b;--btn-bg:#fff;--btn-fg:#000;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-mode="tarde"]{--bg:#fff;--text:#111;--dim:#5f5f5f;--line:#dcdcdc;--glow:#000;--base:#d4d4d4;--btn-bg:#000;--btn-fg:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.55 Figtree,system-ui,sans-serif;transition:background .35s,color .35s}
+main{max-width:760px;margin:0 auto;padding:0 22px 56px}
+.hero{min-height:78vh;display:flex;flex-direction:column;justify-content:center;touch-action:pan-y}
+h1{font:800 clamp(72px,26vw,200px)/.9 Unbounded,Impact,sans-serif;letter-spacing:-.03em;margin:0 0 20px;--x:50%;--y:40%;
+background:radial-gradient(circle 150px at var(--x) var(--y),var(--glow),var(--base));
+-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--dim);max-width:32ch;font-size:19px}
+h2{font:800 22px/1.2 Unbounded,Impact,sans-serif;margin:56px 0 8px}
+.lead{color:var(--dim);margin:0 0 20px}
+ul{list-style:none;margin:0;padding:0}
+li{border-top:1px solid var(--line);padding:18px 0}
+li:last-child{border-bottom:1px solid var(--line)}
+li b{display:block;font-weight:600;font-size:19px}
+li span{color:var(--dim);font-size:15px}
+li p{margin:6px 0 0}
+button{font:600 17px Figtree,system-ui,sans-serif;color:var(--btn-fg);background:var(--btn-bg);border:2px solid var(--btn-bg);border-radius:999px;padding:13px 26px;cursor:pointer;min-height:48px}
+button:hover{opacity:.85}
+button:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+#mode{align-self:flex-start;margin-top:26px;background:transparent;color:var(--text);border-color:var(--text)}
+#pick{min-height:96px;margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:18px}
+#pick b{font:800 20px Unbounded,Impact,sans-serif;display:block;margin-bottom:6px}
+footer{color:var(--dim);font-size:14px;margin-top:48px}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero" id="hero">
+    <h1 id="title">Breu</h1>
+    <p id="sub"></p>
+    <button id="mode" type="button"></button>
+  </section>
+
+  <h2 id="h2"></h2>
+  <p class="lead" id="lead"></p>
+  <ul id="games"></ul>
+
+  <h2>Não sabe o que jogar?</h2>
+  <p class="lead">Aperte e deixe a sorte escolher.</p>
+  <button id="btn" type="button">Sortear um jogo</button>
+  <div id="pick" aria-live="polite"></div>
+
+  <footer>Feito com carinho pro Syl.</footer>
+</main>
+<script>
+(function(){
+  var NOITE=[
+    ["Hollow Knight","Aventura de exploração","Um reino de insetos debaixo da terra, cheio de segredos e chefes difíceis."],
+    ["Limbo","Plataforma e puzzle","Um menino atravessa uma floresta em preto e branco, sem uma palavra de diálogo."],
+    ["Inside","Puzzle e suspense","Curto, tenso e estranho. Melhor jogar de uma vez só, com fone."],
+    ["Darkest Dungeon","RPG de estratégia","Seus heróis ganham medo e estresse. Cada expedição pode dar muito errado."],
+    ["Dead Cells","Ação roguelike","Morreu, recomeçou. Combate rápido e um castelo que muda a cada tentativa."],
+    ["Alien: Isolation","Terror de sobrevivência","Uma estação espacial escura e uma criatura que não larga do seu pé."],
+    ["Little Nightmares","Puzzle e terror","Você é uma criança pequena fugindo de um navio cheio de criaturas enormes."],
+    ["Amnesia: The Dark Descent","Terror em primeira pessoa","Sem armas pra lutar. Você só pode se esconder no escuro e torcer pra não ser achado."],
+    ["Dark Souls","RPG de ação","Mundo sombrio, inimigos duros e vitórias que dão muito orgulho."],
+    ["Resident Evil 2","Terror e ação","Uma delegacia escura, zumbis e munição sempre curta."],
+    ["Vampire Survivors","Sobrevivência arcade","Sobreviva à noite contra hordas de monstros. Fácil de aprender e difícil de largar."],
+    ["Stray","Aventura","Você é um gato perdido numa cidade futurista de noite, cheia de neon e robôs."],
+    ["Bloodborne","RPG de ação","Uma cidade gótica sob a lua, com caçadas rápidas e monstros enormes."],
+    ["Hades","Ação roguelike","Fuja do mundo dos mortos, com combate veloz e uma história que continua a cada fuga."],
+    ["Outlast","Terror em primeira pessoa","Um jornalista, uma câmera com visão noturna e um hospital cheio de perigo."],
+    ["Silent Hill 2","Terror psicológico","Uma cidade coberta de névoa e uma história triste e perturbadora."],
+    ["Five Nights at Freddy’s","Terror e sobrevivência","Uma noite de trabalho num lugar onde os bonecos andam sozinhos."],
+    ["Subnautica","Sobrevivência e exploração","Um oceano alienígena, onde o fundo do mar fica cada vez mais escuro."]
+  ];
+  var TARDE=[
+    ["Stardew Valley","Fazenda e relaxamento","Cuide da sua fazenda, faça amigos na vila e jogue sem pressa."],
+    ["Minecraft","Construção e aventura","Construa o que imaginar, sozinho ou com amigos."],
+    ["Mario Kart 8 Deluxe","Corrida","Corrida cheia de itens e confusão, boa pra jogar em grupo."],
+    ["Animal Crossing: New Horizons","Vida numa ilha","Monte sua ilha do seu jeito, no ritmo do dia real."],
+    ["Fall Guys","Party game","Dezenas de jogadores competem em provas malucas e coloridas."],
+    ["Overcooked! 2","Cooperativo","Uma cozinha em caos, onde só dá certo se todo mundo se ajudar."],
+    ["Rocket League","Esporte","Futebol com carros. Partidas rápidas e muito emocionantes."],
+    ["Celeste","Plataforma","Suba uma montanha difícil, com uma história que emociona."],
+    ["Terraria","Aventura e construção","Cave, construa e enfrente chefes num mundo em 2D."],
+    ["Super Mario Odyssey","Plataforma 3D","Viaje por reinos coloridos cheios de segredos pra achar."],
+    ["Roblox","Jogos de criar","Milhares de jogos feitos pela comunidade, pra jogar com os amigos."],
+    ["Among Us","Dedução social","Descubra quem é o impostor da nave antes que seja tarde."]
+  ];
+  var DATA={
+    noite:{list:NOITE,title:"Breu",sub:"Games que ficam melhores no escuro. Passe o dedo na tela e acenda a lanterna.",btn:"O que jogar de tarde",h2:"Pra jogar no escuro",lead:" jogos de terror, ação, puzzle e aventura, todos com clima de noite."},
+    tarde:{list:TARDE,title:"Tarde",sub:"Games leves e coloridos pra jogar de dia, sozinho ou com os amigos.",btn:"Voltar pro Breu",h2:"Pra jogar de tarde",lead:" jogos leves, divertidos e bons pra jogar com os amigos."}
+  };
+  var mode="noite";
+  var t=document.getElementById("title"),h=document.getElementById("hero"),ul=document.getElementById("games"),pick=document.getElementById("pick");
+  function el(tag,txt,parent){var e=document.createElement(tag);e.textContent=txt;parent.appendChild(e);return e;}
+  function render(){
+    var d=DATA[mode];
+    document.documentElement.setAttribute("data-mode",mode);
+    t.textContent=d.title;
+    document.getElementById("sub").textContent=d.sub;
+    document.getElementById("mode").textContent=d.btn;
+    document.getElementById("h2").textContent=d.h2;
+    document.getElementById("lead").textContent=d.list.length+d.lead;
+    ul.textContent="";
+    d.list.forEach(function(g){
+      var li=document.createElement("li");
+      el("b",g[0],li);el("span",g[1],li);el("p",g[2],li);
+      ul.appendChild(li);
+    });
+    pick.textContent="Seu jogo de hoje aparece aqui.";
+  }
+  document.getElementById("mode").addEventListener("click",function(){
+    mode=mode==="noite"?"tarde":"noite";
+    render();
+    window.scrollTo(0,0);
+  });
+  document.getElementById("btn").addEventListener("click",function(){
+    var l=DATA[mode].list,g=l[Math.floor(Math.random()*l.length)];
+    pick.textContent="";
+    el("b",g[0],pick);el("span",g[2],pick);
+  });
+  function move(e){
+    var r=t.getBoundingClientRect();
+    t.style.setProperty("--x",(e.clientX-r.left)+"px");
+    t.style.setProperty("--y",(e.clientY-r.top)+"px");
+  }
+  h.addEventListener("pointermove",move);
+  h.addEventListener("pointerdown",move);
+  render();
+})();
+</script>
+</body>
+</html>
